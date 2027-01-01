@@ -1,0 +1,31 @@
+# Environment variables & secrets
+.env
+.env.*
+*.env
+
+# Keys, certificates, and credentials
+*.key
+*.pem
+*.p12
+*.pfx
+*credentials*.json
+*secret*.json
+
+# Local n8n / Qdrant runtime data (if ever placed in repo)
+.n8n/
+qdrant_storage/
+database.sqlite
+
+# Node / dependencies
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
