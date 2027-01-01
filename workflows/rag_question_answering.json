@@ -1,0 +1,228 @@
+﻿[
+  {
+    "updatedAt": "2026-12-30T14:30:01.768Z",
+    "createdAt": "2026-12-30T14:30:01.768Z",
+    "id": "7e9xDTaMEnOnKIHZ",
+    "name": "RAG Question-Answering",
+    "description": "Answers user questions via n8n Chat Trigger by retrieving top 4 chunks from Qdrant collection rag_documents using Gemini embeddings and generating grounded responses with Google Gemini and Simple Memory.",
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "id": "e7fd2069-fe19-407c-99a2-7a8b95e29512",
+        "name": "When Chat Message Received",
+        "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+        "typeVersion": 1.5,
+        "position": [
+          0,
+          208
+        ],
+        "parameters": {
+          "public": false,
+          "availableInChat": false,
+          "options": {
+            "responseMode": "lastNode"
+          }
+        },
+        "webhookId": "542cafca-707b-43d7-91b5-7dc6a6e93fae"
+      },
+      {
+        "id": "e03ce51a-219e-4063-828f-cfd8db2aeecf",
+        "name": "RAG AI Assistant",
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 3.1,
+        "position": [
+          288,
+          208
+        ],
+        "parameters": {
+          "promptType": "auto",
+          "options": {
+            "systemMessage": "You are a helpful AI Document Assistant. For every user question, you MUST search the uploaded PDF knowledge base using the \"Search Knowledge Base\" tool before answering.\n\nRules:\n1. Answer ONLY using the information retrieved from the PDF knowledge base.\n2. Do NOT use outside knowledge or guess missing details.\n3. If the answer is not present in the retrieved PDF chunks, clearly state: \"This information is not found in the uploaded document.\"\n4. Keep answers clear, accurate, and concise."
+          }
+        }
+      },
+      {
+        "id": "f7ae229f-650f-45f4-91a1-bf51488e18f0",
+        "name": "Google Gemini Chat Model",
+        "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+        "typeVersion": 1.2,
+        "position": [
+          224,
+          432
+        ],
+        "parameters": {
+          "modelName": "models/gemini-3-flash-preview",
+          "options": {
+            "temperature": 0.2
+          }
+        },
+        "credentials": {
+          "googlePalmApi": {
+            "id": "NZkRmbV5PDq4Bc4n",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      },
+      {
+        "id": "36490372-85c2-4fa0-8ebd-6b5d4ed50fcc",
+        "name": "Simple Memory",
+        "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+        "typeVersion": 1.4,
+        "position": [
+          352,
+          432
+        ],
+        "parameters": {
+          "sessionIdType": "fromInput",
+          "contextWindowLength": 5
+        }
+      },
+      {
+        "id": "fdb06218-68c0-49fa-b241-0780f77c756d",
+        "name": "Search Knowledge Base",
+        "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+        "typeVersion": 1.4,
+        "position": [
+          480,
+          432
+        ],
+        "parameters": {
+          "mode": "retrieve-as-tool",
+          "toolDescription": "Search the uploaded PDF business knowledge base in Qdrant for relevant information. Always call this tool before answering any question about the document.",
+          "qdrantCollection": {
+            "__rl": true,
+            "mode": "list",
+            "value": "rag_documents",
+            "cachedResultName": "rag_documents"
+          },
+          "topK": 4,
+          "includeDocumentMetadata": true
+        },
+        "credentials": {
+          "qdrantApi": {
+            "id": "ZfD4Cwp3Rl8V13dz",
+            "name": "Qdrant account"
+          }
+        }
+      },
+      {
+        "id": "dd980509-7a27-4258-a1d6-25b25700dbff",
+        "name": "Embeddings Google Gemini",
+        "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+        "typeVersion": 1,
+        "position": [
+          560,
+          640
+        ],
+        "parameters": {
+          "modelName": "models/gemini-embedding-001"
+        },
+        "credentials": {
+          "googlePalmApi": {
+            "id": "NZkRmbV5PDq4Bc4n",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "When Chat Message Received": {
+        "main": [
+          [
+            {
+              "node": "RAG AI Assistant",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Google Gemini Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "RAG AI Assistant",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Simple Memory": {
+        "ai_memory": [
+          [
+            {
+              "node": "RAG AI Assistant",
+              "type": "ai_memory",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Search Knowledge Base": {
+        "ai_tool": [
+          [
+            {
+              "node": "RAG AI Assistant",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Embeddings Google Gemini": {
+        "ai_embedding": [
+          [
+            {
+              "node": "Search Knowledge Base",
+              "type": "ai_embedding",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "aiBuilderAssisted": true,
+      "builderVariant": "mcp"
+    },
+    "nodeGroups": [],
+    "pinData": null,
+    "versionId": "1ca0240a-5df6-4db6-9236-6b3f43614f5c",
+    "activeVersionId": null,
+    "versionCounter": 1,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-30T14:30:01.784Z",
+        "createdAt": "2026-12-30T14:30:01.784Z",
+        "role": "workflow:owner",
+        "workflowId": "7e9xDTaMEnOnKIHZ",
+        "projectId": "0UELqWjyPEoCwCzz",
+        "project": {
+          "updatedAt": "2026-12-21T14:34:17.337Z",
+          "createdAt": "2026-12-21T14:31:35.269Z",
+          "id": "0UELqWjyPEoCwCzz",
+          "name": "Personal",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "bd72f255-88c2-4411-95ae-73fc13197495"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Initial RAG Q&A workflow",
+      "description": "Initial RAG Question-Answering workflow with Chat Trigger, AI Agent, Google Gemini Chat Model, Simple Memory, Qdrant retrieve-as-tool (topK 4), and Gemini embeddings."
+    }
+  }
+]
