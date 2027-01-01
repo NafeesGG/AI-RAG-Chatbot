@@ -1,0 +1,252 @@
+﻿[
+  {
+    "updatedAt": "2026-12-30T14:16:24.420Z",
+    "createdAt": "2026-12-30T14:00:57.984Z",
+    "id": "V8sdThQN4nSi9rMo",
+    "name": "RAG Document Ingestion",
+    "description": "Accepts PDF uploads via an n8n Form, extracts text, splits it into chunks, generates Gemini embeddings, and stores vectors in Qdrant collection rag_documents.",
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "id": "07d293fa-22cb-4c4e-b17a-cb7effbbf14a",
+        "name": "Upload PDF Form",
+        "type": "n8n-nodes-base.formTrigger",
+        "typeVersion": 2.8,
+        "position": [
+          0,
+          208
+        ],
+        "parameters": {
+          "authentication": "none",
+          "formTitle": "Upload Document to Knowledge Base",
+          "formDescription": "Upload a PDF document to extract text, split into chunks, and store in Qdrant.",
+          "formFields": {
+            "values": [
+              {
+                "fieldLabel": "PDF Document",
+                "fieldType": "file",
+                "fieldName": "data",
+                "multipleFiles": false,
+                "acceptFileTypes": ".pdf",
+                "requiredField": true
+              }
+            ]
+          },
+          "responseMode": "lastNode",
+          "options": {
+            "appendAttribution": false,
+            "buttonLabel": "Upload and Ingest",
+            "respondWithOptions": {
+              "values": {
+                "respondWith": "text",
+                "formSubmittedText": "Document successfully processed and stored in Qdrant."
+              }
+            }
+          }
+        },
+        "webhookId": "5b714ede-3813-465b-83d6-1d6f7b810365"
+      },
+      {
+        "id": "8d209e0c-cdd8-4723-98a1-d519915bb7df",
+        "name": "Extract PDF Text",
+        "type": "n8n-nodes-base.extractFromFile",
+        "typeVersion": 1.2,
+        "position": [
+          224,
+          208
+        ],
+        "parameters": {
+          "operation": "pdf",
+          "binaryPropertyName": "data",
+          "options": {
+            "joinPages": true
+          }
+        }
+      },
+      {
+        "id": "e0175972-e9ca-485b-b4ff-e181a97521a6",
+        "name": "Store Chunks in Qdrant",
+        "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+        "typeVersion": 1.4,
+        "position": [
+          480,
+          208
+        ],
+        "parameters": {
+          "mode": "insert",
+          "qdrantCollection": {
+            "__rl": true,
+            "mode": "list",
+            "value": "rag_documents",
+            "cachedResultName": "rag_documents"
+          },
+          "embeddingBatchSize": 200
+        },
+        "credentials": {
+          "qdrantApi": {
+            "id": "ZfD4Cwp3Rl8V13dz",
+            "name": "Qdrant account"
+          }
+        }
+      },
+      {
+        "id": "10cd28ac-9c2c-486e-8344-cafc4f1dbdf9",
+        "name": "Embeddings Google Gemini",
+        "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+        "typeVersion": 1,
+        "position": [
+          448,
+          432
+        ],
+        "parameters": {
+          "modelName": "models/gemini-embedding-001"
+        },
+        "credentials": {
+          "googlePalmApi": {
+            "id": "NZkRmbV5PDq4Bc4n",
+            "name": "Google Gemini(PaLM) Api account"
+          }
+        }
+      },
+      {
+        "id": "089d05ff-6583-4eb4-9d14-42132b2f8fa2",
+        "name": "Default Data Loader",
+        "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+        "typeVersion": 1.1,
+        "position": [
+          576,
+          432
+        ],
+        "parameters": {
+          "dataType": "json",
+          "jsonMode": "expressionData",
+          "jsonData": "={{ $json.text }}",
+          "textSplittingMode": "custom",
+          "options": {
+            "metadata": {
+              "metadataValues": [
+                {
+                  "name": "source",
+                  "value": "={{ $(\"Upload PDF Form\").item.json.data?.filename ?? \"uploaded.pdf\" }}"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "5007fd55-5ce8-4146-8bf8-6583c237bad3",
+        "name": "Recursive Character Text Splitter",
+        "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+        "typeVersion": 1,
+        "position": [
+          656,
+          640
+        ],
+        "parameters": {
+          "chunkSize": 1000,
+          "chunkOverlap": 200
+        }
+      }
+    ],
+    "connections": {
+      "Upload PDF Form": {
+        "main": [
+          [
+            {
+              "node": "Extract PDF Text",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Extract PDF Text": {
+        "main": [
+          [
+            {
+              "node": "Store Chunks in Qdrant",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Embeddings Google Gemini": {
+        "ai_embedding": [
+          [
+            {
+              "node": "Store Chunks in Qdrant",
+              "type": "ai_embedding",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Default Data Loader": {
+        "ai_document": [
+          [
+            {
+              "node": "Store Chunks in Qdrant",
+              "type": "ai_document",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Recursive Character Text Splitter": {
+        "ai_textSplitter": [
+          [
+            {
+              "node": "Default Data Loader",
+              "type": "ai_textSplitter",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true
+    },
+    "staticData": null,
+    "meta": {
+      "aiBuilderAssisted": true,
+      "builderVariant": "mcp"
+    },
+    "nodeGroups": [],
+    "pinData": null,
+    "versionId": "4436e2f6-0ba2-4bd0-b2d9-8fcfff44561a",
+    "activeVersionId": null,
+    "versionCounter": 2,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-30T14:00:58.001Z",
+        "createdAt": "2026-12-30T14:00:58.001Z",
+        "role": "workflow:owner",
+        "workflowId": "V8sdThQN4nSi9rMo",
+        "projectId": "0UELqWjyPEoCwCzz",
+        "project": {
+          "updatedAt": "2026-12-21T14:34:17.337Z",
+          "createdAt": "2026-12-21T14:31:35.269Z",
+          "id": "0UELqWjyPEoCwCzz",
+          "name": "Personal",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "bd72f255-88c2-4411-95ae-73fc13197495"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": "Align binary field to data",
+      "description": "Align Form Trigger file fieldName and Extract from File binaryPropertyName to 'data' and update Default Data Loader source metadata expression."
+    }
+  }
+]
